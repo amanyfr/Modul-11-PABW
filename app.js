@@ -3,6 +3,8 @@
 // server, sehingga dapat diuji memakai Supertest tanpa membuka port.
 require('dotenv').config({ quiet: true });
 
+const path = require('path');
+const fs = require('fs');
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
@@ -82,7 +84,15 @@ app.get(['/health', '/api/health'], async (req, res) => {
 app.use(batasUmum);
 
 // ------------------------------------------------------------------- rute
-app.get('/', (req, res) => sukses(res, { nama: 'Secure Inventaris API', versi: '1.1.0' }, 'API berjalan'));
+const infoApi = (req, res) => sukses(res, { nama: 'Secure Inventaris API', versi: '1.1.0' }, 'API berjalan');
+app.get('/api', infoApi);
+
+// Deploy satu alamat: bila hasil build React (frontend/dist) tersedia, Express
+// ikut melayani frontend sehingga React dan API berada pada origin yang sama.
+// Tanpa folder dist (saat pengembangan), alamat / tetap menampilkan info API.
+const folderFrontend = path.join(__dirname, 'frontend', 'dist');
+const adaFrontend = fs.existsSync(path.join(folderFrontend, 'index.html'));
+if (!adaFrontend) app.get('/', infoApi);
 
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/barang', require('./routes/barang'));
@@ -94,6 +104,15 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(spesifikasi, {
   customSiteTitle: 'Secure Inventaris API',
   swaggerOptions: { persistAuthorization: true }
 }));
+
+if (adaFrontend) {
+  app.use(express.static(folderFrontend));
+  // Rute selain /api, /health, dan /api-docs dikembalikan ke index.html agar
+  // halaman React tetap terbuka saat dimuat ulang.
+  app.get(/^\/(?!api(\/|$)|api-docs|health).*/, (req, res) => {
+    res.sendFile(path.join(folderFrontend, 'index.html'));
+  });
+}
 
 // ---------------------------------------------------------- penutup rantai
 app.use((req, res, next) => {

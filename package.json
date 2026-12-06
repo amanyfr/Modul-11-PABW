@@ -8,7 +8,8 @@
     "dev": "node --watch server.js",
     "test": "vitest run",
     "db:uji": "node scripts/siapkan-db-uji.js",
-    "api-key": "node scripts/buat-api-key.js"
+    "api-key": "node scripts/buat-api-key.js",
+    "build": "npm --prefix frontend ci --include=dev && npm --prefix frontend run build"
   },
   "author": "",
   "license": "ISC",

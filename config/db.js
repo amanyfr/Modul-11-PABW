@@ -8,16 +8,19 @@ require('dotenv').config({ quiet: true });
 const mysql = require('mysql2/promise');
 
 const modeUji = process.env.NODE_ENV === 'test';
-const namaDb = modeUji ? process.env.DB_NAME_TEST : process.env.DB_NAME;
+// Panel hosting seperti Kroombox mengisi .env dengan DB_DATABASE dan DB_USERNAME,
+// sehingga kedua penamaan diterima.
+const namaDbAplikasi = process.env.DB_NAME || process.env.DB_DATABASE;
+const namaDb = modeUji ? process.env.DB_NAME_TEST : namaDbAplikasi;
 
-if (modeUji && (!namaDb || namaDb === process.env.DB_NAME)) {
+if (modeUji && (!namaDb || namaDb === namaDbAplikasi)) {
   throw new Error('DB_NAME_TEST wajib diisi dan harus berbeda dari DB_NAME');
 }
 
 const pool = mysql.createPool({
   host: process.env.DB_HOST || '127.0.0.1',
   port: Number(process.env.DB_PORT) || 3306,
-  user: process.env.DB_USER || 'root',
+  user: process.env.DB_USER || process.env.DB_USERNAME || 'root',
   password: process.env.DB_PASSWORD || '',
   database: namaDb,
   waitForConnections: true,
